@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: hospital_postgres
+    ports:
+      - "5413:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123
+      POSTGRES_DB: hospital_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

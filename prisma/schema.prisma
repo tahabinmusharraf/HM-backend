@@ -1,0 +1,138 @@
+generator client {
+  provider = "prisma-client-js"
+  // output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String
+  email     String   @unique
+  password  String
+  role      UserRole
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  doctorId  Int?     @unique
+  patientId Int?     @unique
+  doctor    Doctor?  @relation(fields: [doctorId], references: [id])
+  patient   Patient? @relation(fields: [patientId], references: [id])
+}
+
+model Patient {
+  id           Int             @id @default(autoincrement())
+  firstName    String
+  lastName     String
+  age          Int
+  dob          String
+  disease      String
+  contact      String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  appointments Appointment[]
+  bills        Bill[]
+  records      MedicalRecord[]
+  user         User?
+  queue        PatientQueue[]
+}
+
+model Doctor {
+  id           Int             @id @default(autoincrement())
+  firstName    String
+  lastName     String
+  age          Int
+  dob          String
+  specialty    String
+  contact      String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  appointments Appointment[]
+  records      MedicalRecord[]
+  user         User?
+}
+
+model Appointment {
+  id        Int               @id @default(autoincrement())
+  doctorId  Int
+  patientId Int
+  startTime DateTime
+  endTime   DateTime
+  status    AppointmentStatus
+  createdAt DateTime          @default(now())
+  doctor    Doctor            @relation(fields: [doctorId], references: [id])
+  patient   Patient           @relation(fields: [patientId], references: [id])
+
+  @@unique([doctorId, startTime])
+}
+
+model MedicalRecord {
+  id             Int           @id @default(autoincrement())
+  doctorId       Int
+  patientId      Int
+  recordDate     DateTime      @default(now())
+  disease        String
+  prescriptionId Int
+  notes          String?
+  doctor         Doctor        @relation(fields: [doctorId], references: [id])
+  patient        Patient       @relation(fields: [patientId], references: [id])
+  prescription   Prescription?
+}
+
+model Prescription {
+  id          Int                    @id @default(autoincrement())
+  recordId    Int                    @unique
+  description String?
+  record      MedicalRecord          @relation(fields: [recordId], references: [id])
+  items       PrescriptionMedicine[]
+}
+
+model PrescriptionMedicine {
+  prescriptionId Int
+  medicineId     Int
+  dosage         String
+  medicine       Medicine     @relation(fields: [medicineId], references: [id])
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+
+  @@id([prescriptionId, medicineId])
+}
+
+model Medicine {
+  id         Int                    @id @default(autoincrement())
+  name       String
+  quantity   Int                    @default(0)
+  expiryDate DateTime?
+  createdAt  DateTime               @default(now())
+  items      PrescriptionMedicine[]
+}
+
+model Bill {
+  id          Int      @id @default(autoincrement())
+  patientId   Int
+  totalAmount Float
+  status      String   @default("PENDING")
+  createdAt   DateTime @default(now())
+  patient     Patient  @relation(fields: [patientId], references: [id])
+}
+
+enum UserRole {
+  DOCTOR
+  PATIENT
+  ADMIN
+}
+
+enum AppointmentStatus {
+  COMPLETED
+  PENDING
+  CANCELLED
+}
+
+model PatientQueue {
+  id        Int      @id @default(autoincrement())
+  patientId Int
+  status    String   @default("waiting") // waiting, in-progress, done
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+}
